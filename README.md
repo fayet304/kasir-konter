@@ -3,6 +3,7 @@
 Aplikasi web pencatatan top up dan kirim uang untuk konter (BCA, BRI, DANA, OVO).
 
 ## Fitur
+- Dashboard total dan per jenis rekening, dengan menu samping berkelompok (BCA, DANA, dan lain-lain)
 - Banyak rekening (tambah, arsipkan, pulihkan) dengan ringkasan total
 - Catatan transaksi harian: jam, user ID, nama pengirim, nominal in, nominal out, biaya
 - Total dan saldo berjalan otomatis; saldo akhir lanjut ke hari berikutnya
