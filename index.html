@@ -113,9 +113,9 @@ td.x button{width:44px;height:43px;border:0;background:none;font-size:20px;color
 <div id="gKartu" hidden></div>
 <style>
 #saudara{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#saudara button{height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--tepi);background:#ffffff8c;font-weight:600;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#saudara button:hover{background:#fff}#saudara [aria-current=page]{background:var(--biru);color:#fff}
+#saudara button:hover{background:#fff}#saudara button[aria-current=page],#saudara button[aria-current=page]:hover{background:var(--biru);color:#fff}
 </style>
-<div class="aksiR"><button id="tGrup" class="btn utama" hidden></button><button id="contoh" class="btn" hidden></button></div>
+<div class="aksiR"><button id="contoh" class="btn" hidden></button></div>
 <section id="ringkas" class="kaca" hidden><div class="geser"><table id="rTabel" aria-label="Ringkasan semua rekening"><thead><tr><th>Rekening</th><th class="r">Nominal in</th><th class="r">Nominal out</th><th class="r">Biaya</th><th class="r">Saldo akhir</th></tr></thead><tbody id="rIsi"></tbody></table></div><div id="arsip" hidden></div></section>
 <main class="kaca"><table aria-label="Transaksi">
 <colgroup><col class="c-t"><col class="c-j"><col class="c-u"><col><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-s"><col class="c-x"></colgroup>
@@ -266,8 +266,10 @@ function tombol(w,L){
 function gambarMenu(G){
   const g=mode==='grup'?grup:mode==='rek'?kunci(C):null;
   tombol($('daftar'),[...G].map(([k,x])=>({id:k,t:x.nama,n:x.isi.length,on:k===g,f:()=>pilihGrup(k)})));kini($('mDash'),mode==='semua');
-  const S=mode==='rek'?G.get(kunci(C)):null;$('saudara').hidden=!S;
-  if(S)tombol($('saudara'),[{id:'<',t:'‹ Semua '+(S.nama==='Lainnya'?'lainnya':S.nama),f:()=>pilihGrup(kunci(C))},...S.isi.map(([R])=>({id:R.id,t:nama(R),on:R===C,f:()=>pilih(R,'rek')}))]);
+  const S=G.get(g);$('saudara').hidden=!S;
+  if(S)tombol($('saudara'),[...S.isi.map(([R])=>({id:R.id,t:nama(R),on:mode==='rek'&&R===C,f:()=>isiForm(R)})),
+    {id:'+',t:'+ Rekening',f:()=>tambah(inf(S.isi[0][0]).jenis||'')},
+    ...(S.isi.length>1?[{id:'=',t:'Ringkasan',on:mode==='grup',f:()=>{grup=g;pilih(C,'grup')}}]:[])]);
 }
 const daftarR=()=>aktif().filter(R=>mode!=='grup'||kunci(R)===grup);
 function gambarRek(){
@@ -278,23 +280,24 @@ function gambarRek(){
   gambarMenu(G);
   const S=mode!=='rek',D=mode==='semua';document.querySelector('main').hidden=$('ket').hidden=$('cari').hidden=$('buka').hidden=S;$('rTabel').hidden=D;$('gKartu').hidden=!D;const X=Object.values(AK).filter(R=>inf(R).arsip);$('arsip').hidden=!X.length||!D;$('ringkas').hidden=!S||(D&&!X.length);
   $('lAkhir').textContent=S?'Total saldo':'Saldo akhir';$('arsipkan').hidden=L.length<2;$('tambah').disabled=!AK.utama.iOK;
-  $('tGrup').hidden=mode!=='grup';
   const lokal=!window.claude&&AK.utama.iOK,adaC=L.some(R=>inf(R).contoh);$('contoh').hidden=!D||!lokal||(!adaC&&L.some(isi));$('contoh').textContent=adaC?'Hapus data contoh':'Coba dengan data contoh';
   if(!S)return false;
   const T={in:0,out:0,fee:0,saldo:0},P=D?[...G.values()].flatMap(g=>g.isi):G.get(grup).isi;for(const [,h] of P)for(const k in T)T[k]+=h[k];
   $('bNama').textContent=D?'Dashboard':G.get(grup).nama;$('bSub').textContent=D?G.size+' jenis, '+L.length+' rekening':P.length+' rekening';$('tgl').value=day;
-  if(!D){const n=G.get(grup).nama;$('tGrup').textContent='+ Tambah rekening '+(n==='Lainnya'?'':n)}
   $('tin').textContent=fmt(T.in);$('tout').textContent=fmt(T.out);$('tfee').textContent=fmt(T.fee);$('takhir').textContent=fmt(T.saldo);
   if(D)$('gKartu').replaceChildren(...[...G].map(([k,g])=>{const b=elm('button','','kaca'),h=document.createElement('span'),n=elm('em',g.isi.length+' rekening');n.style.cssText='font-style:normal;white-space:nowrap';
     h.append(elm('b',g.nama),n);b.append(h,elm('strong',fmt(g.saldo)));b.onclick=()=>pilihGrup(k);return b}));
-  $('rIsi').replaceChildren(...P.map(([R,h])=>{const tr=document.createElement('tr'),n=elm('td',''),b=elm('button',nama(R));b.onclick=()=>pilih(R,'rek');n.append(b);
+  $('rIsi').replaceChildren(...P.map(([R,h])=>{const tr=document.createElement('tr'),n=elm('td',''),b=elm('button',nama(R));b.onclick=()=>isiForm(R);n.append(b);
     tr.append(n,elm('td',fmt(h.in),'num'),elm('td',fmt(h.out),'num'),elm('td',fmt(h.fee),'num'),elm('td',fmt(h.saldo),'num'));return tr}));
   $('arsip').replaceChildren(elm('span','Diarsipkan, tidak masuk total:'),...X.map(R=>{const b=elm('button','Pulihkan '+nama(R),'btn');b.onclick=()=>{R.pInfo.arsip=false;simpanInfo(R);gambar()};return b}));
   return true;
 }
 const menu=y=>{document.body.classList.toggle('menu',y);if(y)$('tMenu').focus()};
-function pilihGrup(k){grup=k;pilih(C,'grup')}
-function pilih(R,m){document.activeElement?.blur();menu(false);mode=m;C=R;$('cari').value='';kosong=[];trs.clear();$('isi').textContent='';gambar()}
+// klik jenis langsung membuka form: rekening yang terakhir dibuka di jenis itu, atau yang pertama
+const akhir={};
+function pilihGrup(k){const L=aktif().filter(R=>kunci(R)===k);isiForm(L.find(R=>R.id===akhir[k])||L[0])}
+function isiForm(R){pilih(R,'rek');if(matchMedia('(hover:hover) and (min-width:901px)').matches)$('isi').querySelector('tr:not(.isi) [data-f=u]')?.focus({preventScroll:true})}
+function pilih(R,m){document.activeElement?.blur();menu(false);mode=m;C=R;if(m==='rek')akhir[kunci(R)]=R.id;$('cari').value='';kosong=[];trs.clear();$('isi').textContent='';gambar()}
 function gambar(){
   if(gambarRek()!==false)return;
   const ok=siap(C);
@@ -389,7 +392,7 @@ function beri(t,f){urung=f;$('toastT').textContent=t;$('toast').hidden=false;cle
 $('batal').onclick=()=>{$('toast').hidden=true;urung?.()};
 $('mDash').onclick=()=>pilih(C,'semua');$('bMenu').onclick=()=>menu(true);$('tMenu').onclick=$('tirai').onclick=()=>{menu(false);$('bMenu').focus()};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('menu')){menu(false);$('bMenu').focus()}});
-$('tGrup').onclick=()=>{const g=aktif().find(R=>kunci(R)===grup);tambah(inf(g).jenis||'')};$('tambah').onclick=()=>tambah('');
+$('tambah').onclick=()=>tambah('');
 $('contoh').onclick=()=>{
   const X=Object.values(AK).filter(R=>inf(R).contoh);
   if(X.length){for(const R of X)delete AK[R.id];C=AK.utama;tulis();return pilih(C,'semua')}
